@@ -61,7 +61,7 @@ def create_course(data : course):
     try :
         with get_connection() as conn:
             role= conn.execute("select role from users where id=%s", (data.teacher_id,)).fetchone()
-            if  role[0] is not "teacher" or role is None:
+            if  role is None or role[0] != "teacher" :
                 raise ValueError("there is not teacher with this id ")
             row=conn.execute(
                 """ insert into courses (code , name , year, term, teacher_id) values(%s ,%s,%s,%s, %s) 
