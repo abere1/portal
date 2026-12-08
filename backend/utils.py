@@ -1,4 +1,5 @@
 import jwt 
+import secrets , string 
 from config  import SECRET_KEY 
 from fastapi import HTTPException 
 from fastapi import Depends  
@@ -35,4 +36,5 @@ def require_role(*allowed_roles):
           return user 
      return checker 
   
-    
+def generate_tempo_password():
+    return "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(5))

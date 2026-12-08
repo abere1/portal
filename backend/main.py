@@ -1,6 +1,7 @@
-from fastapi import FastAPI , Depends
+import csv , io
+from fastapi import FastAPI , Depends, UploadFile
 import jwt 
-
+import random
 from model import loginrequest , course 
 from datetime import datetime , timedelta , timezone 
 import psycopg 
@@ -10,7 +11,7 @@ from typing import Literal
 from pwdlib import PasswordHash
 from model import usercreate
 from fastapi import HTTPException
-from utils import get_current_user , require_role
+from utils import get_current_user , require_role ,generate_tempo_password
 from get_connection import get_connection
 
 hasher =PasswordHash.recommended()
@@ -89,3 +90,29 @@ def get_course():
 
 """).fetchall()
     return [{"id": element[0],"code":element[1],"name":element[2],"year":element[3],"term":element[4],"teacher_name":f"{element[5]}  {element[6]}"} for element in row ]
+@app.post("/admin/students/import", dependencies=[Depends(require_role("admin"))])
+async def import_students(data: UploadFile):
+    text=(await data.read()).decode("utf-8-sig")
+    all=[]
+    try :
+        with get_connection() as conn:
+            for row in csv.DictReader(io.StringIO(text)):
+                temppass=generate_tempo_password()
+                hashed_password=hasher.hash(temppass)
+                r= conn.execute(
+                        """ insert into Users (first_name, last_name, email , role, password_hash, date_of_birth) values(%s,%s,%s,%s,%s,%s)  returning id , first_name , last_name , role, date_of_birth""", 
+                        (row["first_name"], row["last_name"], row["email"], "student" , hashed_password, row["date_of_birth"])
+                    ).fetchone()
+                
+                all.append((r[0],  row["email"],temppass))
+    except psycopg.errors.NotNullViolation:
+        raise HTTPException(status_code=400, detail=" the file misses important data of some students ")
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="students with this email exists" )
+    except psycopg.DataError:
+        raise HTTPException(status_code=400, detail= "invalid data found")
+    except KeyError as e :
+        raise HTTPException(status_code=400, detail=f"missing  column : {e}")
+    except psycopg.errors.DatatypeMismatch:
+        raise HTTPException(status_code=409, detail="invalid data inputs")
+    return [{"id": ele[0], "email":ele[1],"temp_pass": ele[2]} for ele in all]
