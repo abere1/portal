@@ -9,11 +9,11 @@ from config import SECRET_KEY , DATABASE_URL
 from datetime import date 
 from typing import Literal
 from pwdlib import PasswordHash
-from model import usercreate
+from model import usercreate , reg_course
 from fastapi import HTTPException
 from utils import get_current_user , require_role ,generate_tempo_password
 from get_connection import get_connection
-
+from errors import courseTermMismatch
 hasher =PasswordHash.recommended()
 app = FastAPI()
 @app.get("/")
@@ -56,6 +56,17 @@ def login(data: loginrequest ):
 @app.get("/get_me")
 def get_current_user(user = Depends(get_current_user)):
     return user 
+@app.post("/me/register" , dependencies=[Depends(require_role("student"))])
+def register_course(data: reg_course, user=Depends(get_current_user)):
+    try:
+       with get_connection() as conn:
+            course= conn.execute(""" select id, term, year  from courses where code= %s  returning id, term, year""", (data.code)).fetchone()
+            if course[1] not in ["both", data.term]:
+                raise  courseTermMismatch
+            row=conn.execute("insert into enrolments (student_id ,course_id) values(%s, %s) returning student_id , course_id ", (user["id"], course[0]), )
+    except courseTermMismatch as e :
+        raise HTTPException(status_code=400, detail=e)
+    return {"student_id": row[0], "course_id": row[1]}
 @app.post("/courses",status_code=201, dependencies=[Depends(require_role("admin"))])
 def create_course(data : course):
     try :
