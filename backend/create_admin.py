@@ -18,3 +18,8 @@ with psycopg.connect(DATABASE_URL) as conn:
         (email, hasher.hash(password)),
     )
 print("Done")
+
+
+
+
+

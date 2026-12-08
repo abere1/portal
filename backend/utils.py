@@ -11,7 +11,7 @@ def get_current_user(token :  HTTPAuthorizationCredentials =Depends(bearer)):
     try: 
         payload =jwt.decode(token.credentials , SECRET_KEY, algorithms =ALGORITHM)
     except jwt.ExpiredSignatureError:
-            raise HTTPException(status_code =401, detial="token expired")
+            raise HTTPException(status_code =401, detail="token expired")
     except jwt.InvalidTokenError as e :
         raise HTTPException(status_code=401, detail=f"invalid token : { e }")
 

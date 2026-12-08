@@ -19,7 +19,7 @@ app = FastAPI()
 @app.get("/")
 def home():
     return { "message": "school portal api is running"}
-@app.get("/students")
+@app.get("/students", dependencies=[Depends(require_role("admin"))])
 def list_students():
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute(" select id,first_name, last_name,email   from users where role='student'").fetchall()
@@ -58,11 +58,10 @@ def get_current_user(user = Depends(get_current_user)):
     return user 
 @app.post("/courses",status_code=201, dependencies=[Depends(require_role("admin"))])
 def create_course(data : course):
-  
     try :
         with get_connection() as conn:
             role= conn.execute("select role from users where id=%s", (data.teacher_id,)).fetchone()
-            if  role is None:
+            if  role[0] is not "teacher":
                 raise ValueError("there is not teacher with this id ")
             row=conn.execute(
                 """ insert into courses (code , name , year, term, teacher_id) values(%s ,%s,%s,%s, %s) 

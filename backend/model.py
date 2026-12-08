@@ -11,7 +11,7 @@ class usercreate(BaseModel):
 class loginrequest(BaseModel):
     email: str
     password: str
-    role: Literal[ "student", "admin","teacher"]
+    
 class course(BaseModel):
     code: str
     name: str 
