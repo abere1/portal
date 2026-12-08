@@ -24,4 +24,14 @@ class course(BaseModel):
         if value < date.today().year:
             raise ValueError("year cant be in the past")
         return value 
+class  reg_course(BaseModel):
+    code: str
+    year: int 
+    term: Literal["first", "second"]
+    @field_validator("year")
+    @classmethod
+    def year_not_passed(cls, value):
+        if value < date.today().year:
+            raise ValueError("year cant be in the past")
+        return value
     

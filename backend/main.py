@@ -53,7 +53,7 @@ def login(data: loginrequest ):
          
         token=jwt.encode(payload, SECRET_KEY, algorithm ="HS256" )
         return { "access_token": token , "token_type": "bearer"}
-@app.get("/me")
+@app.get("/get_me")
 def get_current_user(user = Depends(get_current_user)):
     return user 
 @app.post("/courses",status_code=201, dependencies=[Depends(require_role("admin"))])

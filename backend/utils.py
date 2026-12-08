@@ -18,7 +18,7 @@ def get_current_user(token :  HTTPAuthorizationCredentials =Depends(bearer)):
     user_id= payload.get("sub")
     user_id=payload.get("sub")
     if user_id  is None :
-        raise HTTPException(status_code=404, details ="coundnt find user")
+        raise HTTPException(status_code=401, detail ="coundnt find user")
     with get_connection() as conn:
         
             row  =conn.execute(" " \
