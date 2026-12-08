@@ -8,11 +8,11 @@ bearer=HTTPBearer()
 ALGORITHM =["HS256"]
 def get_current_user(token :  HTTPAuthorizationCredentials =Depends(bearer)):
     try: 
-        payload =jwt.decode(token.credentials , SECRET_KEY, algorithm =ALGORITHM)
+        payload =jwt.decode(token.credentials , SECRET_KEY, algorithms =ALGORITHM)
     except jwt.ExpiredSignatureError:
             raise HTTPException(status_code =401, detial="token expired")
-    except jwt.InvalidTokenError:
-        raise HTTPException(status_code=401, detail="invalid token")
+    except jwt.InvalidTokenError as e :
+        raise HTTPException(status_code=401, detail=f"invalid token : { e }")
 
     user_id= payload.get("sub")
     user_id=payload.get("sub")
