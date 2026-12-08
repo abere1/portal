@@ -60,7 +60,7 @@ def create_course(data : course):
   
     try :
         with get_connection() as conn:
-            role= conn.execute("select role from user where id=%s", (data.teacher_id,)).fetchone()
+            role= conn.execute("select role from users where id=%s", (data.teacher_id,)).fetchone()
             if  role is None:
                 raise ValueError("there is not teacher with this id ")
             row=conn.execute(
@@ -80,3 +80,12 @@ def create_course(data : course):
                "year": row[3],
                  "term": row[4], 
                  "teacher_id":row[5]}
+@app.get("/courses", dependencies=[Depends(get_current_user)])
+def get_course():
+    with get_connection() as conn:
+        row = conn.execute("""
+   select c.id, c.code , c.name , c.year , c.term , u.first_name, u.last_name from courses c  
+   join users u on u.id =c.teacher_id order by c.year desc , c.code  
+
+""").fetchall()
+    return [{"id": element[0],"code":element[1],"name":element[2],"year":element[3],"term":element[4],"teacher_name":f"{element[5]}  {element[6]}"} for element in row ]
