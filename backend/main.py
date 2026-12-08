@@ -1,7 +1,7 @@
 from fastapi import FastAPI , Depends
 import jwt 
 
-from model import loginrequest
+from model import loginrequest , course 
 from datetime import datetime , timedelta , timezone 
 import psycopg 
 from config import SECRET_KEY , DATABASE_URL
@@ -10,8 +10,9 @@ from typing import Literal
 from pwdlib import PasswordHash
 from model import usercreate
 from fastapi import HTTPException
-from utils import get_current_user
+from utils import get_current_user , require_role
 from get_connection import get_connection
+
 hasher =PasswordHash.recommended()
 app = FastAPI()
 @app.get("/")
@@ -23,13 +24,14 @@ def list_students():
         rows = conn.execute(" select id,first_name, last_name,email   from users where role='student'").fetchall()
 
     return {"students": rows }
-@app.post("/create")
+@app.post("/users" , dependencies=[Depends(require_role("admin"))])
 def create_user(data: usercreate):
     hashed_password =hasher.hash(data.password)
     try:
         with psycopg.connect(DATABASE_URL) as conn:
             with conn.cursor() as cur:
-                cur.execute(""" insert into users (first_name, last_name, role,email, date_of_birth,password_hash) values(%s,%s,%s, %s,%s, %s)  returning id , created_at""", (data.first_name, data.last_name, data.role.lower(), data.email, data.date_of_birth, hashed_password), )
+                cur.execute(""" insert into users (first_name, last_name, role,email, date_of_birth,password_hash) values(%s,%s,%s, %s,%s, %s)  
+                returning id , created_at""", (data.first_name, data.last_name, data.role.lower(), data.email, data.date_of_birth, hashed_password), )
                 user_id, created_at= cur.fetchone()
     except psycopg.errors.UniqueViolation:
         raise HTTPException(status_code=409, detail="email already registered")
@@ -53,3 +55,28 @@ def login(data: loginrequest ):
 @app.get("/me")
 def get_current_user(user = Depends(get_current_user)):
     return user 
+@app.post("/courses",status_code=201, dependencies=[Depends(require_role("admin"))])
+def create_course(data : course):
+  
+    try :
+        with get_connection() as conn:
+            role= conn.execute("select role from user where id=%s", (data.teacher_id,)).fetchone()
+            if  role is None:
+                raise ValueError("there is not teacher with this id ")
+            row=conn.execute(
+                """ insert into courses (code , name , year, term, teacher_id) values(%s ,%s,%s,%s, %s) 
+                  returning id ,  code, name, year, term , teacher_id""",
+                 (data.code, data.name, data.year,data.term, data.teacher_id)
+            ).fetchone()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="teacher doesnt exist")
+    except psycopg.errors.UniqueViolation:
+        raise HTTPException(status_code=409, detail="This course is already offered for that year and term")
+    except psycopg.errors.ForeignKeyViolation:
+        raise HTTPException(status_code=400, detail="Teacher does not exist")
+    return { "id": row[0],
+             "code": row[1],
+               "name":row[2], 
+               "year": row[3],
+                 "term": row[4], 
+                 "teacher_id":row[5]}
