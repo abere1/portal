@@ -12,12 +12,12 @@ class loginrequest(BaseModel):
     email: str
     password: str
     role: Literal[ "student", "admin","teacher"]
-class course(BaseException):
+class course(BaseModel):
     code: str
-    term=Literal["first", "second","both"]
     name: str 
-    year : int 
+    year : int
     teacher_id: int
+    term:Literal["first", "second","both"]
     @field_validator("year")
     @classmethod
     def year_not_passed(cls, value):
