@@ -45,7 +45,7 @@ def login(data: loginrequest ):
             raise HTTPException(status_code =401, detail="invalid emial addres ")
         user_id , stored_hash, role= row
         if not hasher.verify(data.password, stored_hash):
-            HTTPException(status_code=401, detail="incorrect password")
+            raise HTTPException(status_code=401, detail="incorrect password")
         payload={
             "sub": str(user_id),
             "role": role,
